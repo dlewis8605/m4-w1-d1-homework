@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vue Password Validator</title>
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.12/dist/vue.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        #app {
+            background: white;
+            border-radius: 12px;
+            padding: 40px;
+            width: 400px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 1.6rem;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #555;
+        }
+
+        input[type="password"] {
+            width: 100%;
+            padding: 10px 14px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input[type="password"]:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+
+        .requirements {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .requirements h3 {
+            font-size: 0.9rem;
+            color: #555;
+            margin-bottom: 10px;
+        }
+
+        .requirement {
+            display: flex;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .requirement .icon {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 8px;
+            font-size: 0.7rem;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
+
+        .requirement.met .icon {
+            background-color: #28a745;
+            color: white;
+        }
+
+        .requirement.unmet .icon {
+            background-color: #dc3545;
+            color: white;
+        }
+
+        .requirement.met span {
+            color: #28a745;
+        }
+
+        .requirement.unmet span {
+            color: #dc3545;
+        }
+
+        .match-status {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        .match-status.success {
+            color: #28a745;
+        }
+
+        .match-status.error {
+            color: #dc3545;
+        }
+
+        .strength-bar {
+            margin-top: 15px;
+        }
+
+        .strength-bar label {
+            font-size: 0.85rem;
+            color: #555;
+        }
+
+        .bar-track {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.4s ease, background-color 0.4s ease;
+        }
+
+        .strength-label {
+            font-size: 0.8rem;
+            margin-top: 4px;
+            font-weight: bold;
+        }
+
+        .btn-submit {
+            width: 100%;
+            padding: 12px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: background-color 0.3s;
+        }
+
+        .btn-submit:hover:not(:disabled) {
+            background-color: #0056b3;
+        }
+
+        .btn-submit:disabled {
+            background-color: #b0c4de;
+            cursor: not-allowed;
+        }
+
+        .success-msg {
+            text-align: center;
+            color: #28a745;
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-top: 20px;
+            display: none;
+        }
+
+        .success-msg.visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <h1>Password Validator</h1>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <input
+                type="password"
+                id="password"
+                v-model="password"
+                placeholder="Enter password"
+            />
+        </div>
+
+        <!-- Strength bar -->
+        <div class="strength-bar" v-if="password.length > 0">
+            <label>Password Strength</label>
+            <div class="bar-track">
+                <div
+                    class="bar-fill"
+                    :style="{ width: strengthPercent + '%', backgroundColor: strengthColor }"
+                ></div>
+            </div>
+            <div class="strength-label" :style="{ color: strengthColor }">{{ strengthLabel }}</div>
+        </div>
+
+        <!-- Requirements checklist -->
+        <div class="requirements" v-if="password.length > 0">
+            <h3>Requirements:</h3>
+            <div class="requirement" :class="hasMinLength ? 'met' : 'unmet'">
+                <span class="icon">{{ hasMinLength ? '✓' : '✗' }}</span>
+                <span>At least 8 characters</span>
+            </div>
+            <div class="requirement" :class="hasUppercase ? 'met' : 'unmet'">
+                <span class="icon">{{ hasUppercase ? '✓' : '✗' }}</span>
+                <span>At least one uppercase letter</span>
+            </div>
+            <div class="requirement" :class="hasLowercase ? 'met' : 'unmet'">
+                <span class="icon">{{ hasLowercase ? '✓' : '✗' }}</span>
+                <span>At least one lowercase letter</span>
+            </div>
+            <div class="requirement" :class="hasNumber ? 'met' : 'unmet'">
+                <span class="icon">{{ hasNumber ? '✓' : '✗' }}</span>
+                <span>At least one number</span>
+            </div>
+            <div class="requirement" :class="hasSpecial ? 'met' : 'unmet'">
+                <span class="icon">{{ hasSpecial ? '✓' : '✗' }}</span>
+                <span>At least one special character (!@#$%^&*)</span>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-top: 20px;">
+            <label for="confirmPassword">Confirm Password</label>
+            <input
+                type="password"
+                id="confirmPassword"
+                v-model="confirmPassword"
+                placeholder="Confirm password"
+            />
+        </div>
+
+        <div class="match-status" v-if="confirmPassword.length > 0">
+            <span v-if="passwordsMatch" class="success-msg visible">✓ Passwords match!</span>
+            <span v-else class="error">✗ Passwords do not match</span>
+        </div>
+
+        <button class="btn-submit" :disabled="!isFormValid" @click="handleSubmit">
+            Submit
+        </button>
+
+        <div class="success-msg" :class="{ visible: submitted }">
+            ✅ Password successfully set!
+        </div>
+    </div>
+
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                password: '',
+                confirmPassword: '',
+                submitted: false
+            },
+            computed: {
+                hasMinLength() {
+                    return this.password.length >= 8;
+                },
+                hasUppercase() {
+                    return /[A-Z]/.test(this.password);
+                },
+                hasLowercase() {
+                    return /[a-z]/.test(this.password);
+                },
+                hasNumber() {
+                    return /[0-9]/.test(this.password);
+                },
+                hasSpecial() {
+                    return /[!@#$%^&*]/.test(this.password);
+                },
+                passwordsMatch() {
+                    return this.password.length > 0 && this.password === this.confirmPassword;
+                },
+                strengthScore() {
+                    let score = 0;
+                    if (this.hasMinLength) score++;
+                    if (this.hasUppercase) score++;
+                    if (this.hasLowercase) score++;
+                    if (this.hasNumber) score++;
+                    if (this.hasSpecial) score++;
+                    return score;
+                },
+                strengthPercent() {
+                    return (this.strengthScore / 5) * 100;
+                },
+                strengthColor() {
+                    if (this.strengthScore <= 1) return '#dc3545';
+                    if (this.strengthScore <= 2) return '#fd7e14';
+                    if (this.strengthScore <= 3) return '#ffc107';
+                    if (this.strengthScore <= 4) return '#20c997';
+                    return '#28a745';
+                },
+                strengthLabel() {
+                    if (this.strengthScore <= 1) return 'Very Weak';
+                    if (this.strengthScore <= 2) return 'Weak';
+                    if (this.strengthScore <= 3) return 'Fair';
+                    if (this.strengthScore <= 4) return 'Strong';
+                    return 'Very Strong';
+                },
+                isFormValid() {
+                    return this.hasMinLength &&
+                           this.hasUppercase &&
+                           this.hasLowercase &&
+                           this.hasNumber &&
+                           this.hasSpecial &&
+                           this.passwordsMatch;
+                }
+            },
+            methods: {
+                handleSubmit() {
+                    if (this.isFormValid) {
+                        this.submitted = true;
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
